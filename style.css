@@ -4,7 +4,8 @@
 
 body{
 font-family:"Comic Sans MS",Arial;
-background:#e9f6ff;
+background:var(--page-bg,#e9f6ff);
+transition:background 0.5s;
 text-align:center;
 margin:0;
 padding:0;
@@ -422,15 +423,16 @@ margin:20px auto;
   border-radius:12px;
   overflow:hidden;
 
-  background:
+  /* 🎨 the look comes from the game theme (see GAME_THEMES in game.js) */
+  background:var(--tile-bg,
     radial-gradient(circle at 30% 30%, rgba(255,255,255,0.08), transparent 60%),
-    linear-gradient(145deg,#1a1a1a,#000000);
+    linear-gradient(145deg,#1a1a1a,#000000));
 
-  border:2px solid rgba(255,255,255,0.25);
+  border:2px solid var(--tile-edge, rgba(255,255,255,0.25));
 
   box-shadow:
     inset 0 0 12px rgba(255,255,255,0.08),
-    0 4px 12px rgba(0,0,0,0.8);
+    0 4px 12px var(--tile-shadow, rgba(0,0,0,0.8));
 }
 
 
@@ -1155,7 +1157,7 @@ height:520px;
 z-index:1;
 pointer-events:none;
 border-radius:50%;
-background:repeating-conic-gradient(rgba(255,215,0,0.8) 0deg 10deg, transparent 10deg 22deg);
+background:repeating-conic-gradient(rgba(var(--ray,255,215,0),0.8) 0deg 10deg, transparent 10deg 22deg);
 -webkit-mask:radial-gradient(circle, #000 25%, transparent 70%);
 mask:radial-gradient(circle, #000 25%, transparent 70%);
 animation:raysSpin 3s linear infinite, raysFade 4.8s ease forwards;
@@ -1804,7 +1806,7 @@ animation-fill-mode:both;
 
 /* rainbow flash instead of the blue bubble flash */
 .fw-flash{
-background:radial-gradient(circle, #fff 0%, rgba(255,120,220,0.85) 25%, rgba(120,140,255,0.6) 45%, transparent 70%);
+background:radial-gradient(circle, #fff 0%, rgba(var(--fl1,255,120,220),0.85) 25%, rgba(var(--fl2,120,140,255),0.6) 45%, transparent 70%);
 }
 
 /* ✨ trails behind the bugs — rainbow twinkles */
@@ -1921,3 +1923,148 @@ color:white;
 .result-btn.again{ background:#3ecf5b; box-shadow:0 5px #2fa04a; }
 .result-btn.close{ background:#8a94a6; box-shadow:0 5px #636b7a; }
 .result-btn:active{ transform:translateY(3px); box-shadow:0 2px rgba(0,0,0,0.3); }
+
+
+/* ===================================================== */
+/* 🎨 GAME THEMES — extras (shapes, movement, ambient, golden slot) */
+/* ===================================================== */
+
+/* 🎊 confetti shapes (per theme) */
+body[data-cshape="circle"]   .confetti{ border-radius:50%; }
+body[data-cshape="star"]     .confetti{ clip-path:polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+body[data-cshape="diamond"]  .confetti{ clip-path:polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+body[data-cshape="triangle"] .confetti{ clip-path:polygon(50% 0, 100% 100%, 0 100%); }
+body[data-cshape="leaf"]     .confetti{ border-radius:0 100% 0 100%; }
+body[data-cshape="petal"]    .confetti{ border-radius:50% 0 50% 0; }
+
+/* a themed emoji falling with the confetti */
+.confetti.emoji{
+background:none !important;
+clip-path:none !important;
+border-radius:0 !important;
+line-height:1;
+}
+
+/* 🐾 how the creatures move (per theme) */
+@keyframes animalSway{
+0%{   transform:translate(-50%,-50%) rotate(-9deg); }
+50%{  transform:translate(-50%,-50%) rotate(9deg); }
+100%{ transform:translate(-50%,-50%) rotate(-9deg); }
+}
+@keyframes animalWobble{
+0%{   transform:translate(-50%,-50%) translateX(-6px); }
+50%{  transform:translate(-50%,-50%) translateX(6px); }
+100%{ transform:translate(-50%,-50%) translateX(-6px); }
+}
+/* "none" = no idle bouncing at all */
+body[data-move="none"]   .animal.normal{ animation:none; }
+body[data-move="sway"]   .animal.normal{ animation:animalSway 2.6s infinite ease-in-out; }
+body[data-move="wobble"] .animal.normal{ animation:animalWobble 1.4s infinite ease-in-out; }
+
+/* ✨ floating background effect (snow, bubbles, stars, leaves...) — light: only a few pieces, transform/opacity only */
+#ambientLayer{
+position:absolute;
+inset:0;
+overflow:hidden;
+pointer-events:none;
+z-index:3;
+}
+#ambientLayer .amb{
+position:absolute;
+color:var(--amb,#fff);
+line-height:1;
+opacity:0;
+text-shadow:0 0 6px rgba(255,255,255,0.6);
+animation-iteration-count:infinite;
+animation-timing-function:linear;
+}
+#ambientLayer[data-mode="fall"] .amb{    top:-8%;  animation-name:ambFall; }
+#ambientLayer[data-mode="rise"] .amb{    top:104%; animation-name:ambRise; }
+#ambientLayer[data-mode="drift"] .amb{   left:-12%; animation-name:ambDrift; }
+#ambientLayer[data-mode="twinkle"] .amb{ animation-name:ambTwinkle; animation-timing-function:ease-in-out; }
+
+@keyframes ambFall{
+0%{   transform:translate(0,0) rotate(0deg); opacity:0; }
+10%{  opacity:0.8; }
+90%{  opacity:0.8; }
+100%{ transform:translate(var(--sway,0px),720px) rotate(200deg); opacity:0; }
+}
+@keyframes ambRise{
+0%{   transform:translate(0,0); opacity:0; }
+10%{  opacity:0.75; }
+90%{  opacity:0.75; }
+100%{ transform:translate(var(--sway,0px),-740px); opacity:0; }
+}
+@keyframes ambDrift{
+0%{   transform:translateX(0); opacity:0; }
+8%{   opacity:0.7; }
+92%{  opacity:0.7; }
+100%{ transform:translateX(120vw); opacity:0; }
+}
+@keyframes ambTwinkle{
+0%,100%{ opacity:0;   transform:scale(0.6); }
+50%{     opacity:0.9; transform:scale(1.15); }
+}
+
+/* 🏅 the point slot: grows big, lights up golden and shiny, then settles in */
+.goal .slot{ position:relative; }
+
+.goal .slot.golden{
+z-index:30;
+animation:slotGold 2s cubic-bezier(.25,.9,.3,1) both;
+}
+.goal .slot.golden::before{
+content:"";
+position:absolute;
+left:50%;
+top:50%;
+width:160%;
+height:160%;
+margin:-80% 0 0 -80%;
+border-radius:50%;
+background:radial-gradient(circle, rgba(255,250,200,0.95) 0 20%, rgba(255,210,60,0.65) 45%, rgba(255,190,0,0) 72%);
+z-index:-1;
+pointer-events:none;
+animation:goldHalo 2s ease-in-out both;
+}
+.goal .slot.golden::after{
+content:"✨";
+position:absolute;
+right:-8px;
+top:-10px;
+font-size:0.5em;
+animation:goldTwinkle 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes slotGold{
+0%{   transform:scale(0.8);                    filter:brightness(1.6) drop-shadow(0 0 10px #ffd700); }
+20%{  transform:scale(2.4) rotate(-8deg);      filter:brightness(1.7) drop-shadow(0 0 14px #fff2a0) drop-shadow(0 0 30px #ffc400); }
+55%{  transform:scale(2.2) rotate(6deg);       filter:brightness(1.45) drop-shadow(0 0 16px #fff2a0) drop-shadow(0 0 36px #ffc400); }
+80%{  transform:scale(1.4) rotate(-2deg);      filter:brightness(1.25) drop-shadow(0 0 12px #ffd700); }
+100%{ transform:scale(1) rotate(0deg);         filter:brightness(1) drop-shadow(0 0 8px rgba(60,140,255,0.8)); }
+}
+@keyframes goldHalo{
+0%{   opacity:0;   transform:scale(0.4); }
+20%{  opacity:1;   transform:scale(1); }
+60%{  opacity:0.9; transform:scale(1.15); }
+100%{ opacity:0;   transform:scale(0.7); }
+}
+@keyframes goldTwinkle{
+from{ opacity:0.4; transform:scale(0.7) rotate(0deg); }
+to{   opacity:1;   transform:scale(1.2) rotate(25deg); }
+}
+
+/* 🎨 the game-theme dropdown and the emoji dropdown: exactly the same size */
+#colorSelector,
+#gameThemeSelector{
+box-sizing:border-box;
+width:14em;
+text-overflow:ellipsis;
+}
+
+/* 👁 PEEK button: the revealed emoji */
+.button-row .peek-btn .peek-emoji{
+font-size:1.9em;
+line-height:1;
+display:inline-block;
+}
