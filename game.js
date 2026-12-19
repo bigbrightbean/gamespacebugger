@@ -606,27 +606,127 @@ const ROWS = 4          // 7 columns x 4 rows = 28 creatures
 const COLOR_KEYS  = ["red","yellow","green","blue","purple"]
 const COLOR_NAMES = { red:"Red", yellow:"Yellow", green:"Green", blue:"Blue", purple:"Purple" }
 
-const THEME_EMOJI = {
+/* 🔷 shape themes: always exactly the 5 colours */
+const SHAPE_THEMES = {
   heart:  { red:"❤️", yellow:"💛", green:"💚", blue:"💙", purple:"💜" },
   circle: { red:"🔴", yellow:"🟡", green:"🟢", blue:"🔵", purple:"🟣" },
   square: { red:"🟥", yellow:"🟨", green:"🟩", blue:"🟦", purple:"🟪" }
 }
 const THEME_NAMES = { heart:"Heart", circle:"Circle", square:"Square" }
 
+/* 🎁 picture themes: ANY number of items per theme (add more lines whenever you like).
+      Each line = [emoji, name shown in the dropdown, colour of the tile behind it].
+      The spinning box shows the scoring item + 4 random others from the same theme.
+      (🦋🐌🐛🐝🐞 are the bugs on the board and 🐶🐯 are the teams — don't use them here) */
+const PICTURE_THEMES = {
+
+  animal: [
+    ["🦊","Fox","red"], ["🦁","Lion","yellow"], ["🐸","Frog","green"], ["🐬","Dolphin","blue"],
+    ["🦄","Unicorn","purple"], ["🐼","Panda","blue"], ["🐨","Koala","purple"], ["🐘","Elephant","blue"],
+    ["🐰","Rabbit","red"], ["🐵","Monkey","yellow"], ["🐧","Penguin","blue"], ["🐢","Turtle","green"],
+    ["🦒","Giraffe","yellow"], ["🐙","Octopus","purple"]
+  ],
+
+  fruit: [
+    ["🍎","Apple","red"], ["🍌","Banana","yellow"], ["🍏","Green Apple","green"], ["🍇","Grapes","purple"],
+    ["🍉","Watermelon","green"], ["🍓","Strawberry","red"], ["🍊","Orange","yellow"], ["🍋","Lemon","yellow"],
+    ["🍒","Cherries","red"], ["🍍","Pineapple","yellow"], ["🥝","Kiwi","green"], ["🍑","Peach","red"]
+  ],
+
+  sweet: [
+    ["🍦","Ice Cream","blue"], ["🍩","Donut","purple"], ["🍪","Cookie","yellow"], ["🍫","Chocolate","red"],
+    ["🍬","Candy","green"], ["🍭","Lollipop","red"], ["🧁","Cupcake","purple"], ["🎂","Birthday Cake","red"],
+    ["🍰","Cake Slice","yellow"], ["🍿","Popcorn","yellow"], ["🍮","Pudding","yellow"], ["🍯","Honey","yellow"]
+  ],
+
+  toy: [
+    ["🧸","Teddy Bear","yellow"], ["⚽","Soccer Ball","green"], ["🏀","Basketball","red"], ["🎈","Balloon","red"],
+    ["🎲","Dice","purple"], ["🎮","Game","blue"], ["🚗","Car","red"], ["🤖","Robot","blue"],
+    ["🚀","Rocket","red"], ["🧩","Puzzle","green"], ["🥁","Drum","red"], ["🎺","Trumpet","yellow"]
+  ],
+
+  treasure: [
+    ["💎","Gem","blue"], ["👑","Crown","yellow"], ["🏆","Trophy","yellow"], ["💰","Money Bag","yellow"],
+    ["🔑","Key","yellow"], ["🎁","Gift","red"], ["🏅","Medal","yellow"], ["💍","Ring","purple"],
+    ["⭐","Star","yellow"], ["🔮","Crystal Ball","purple"], ["🧭","Compass","blue"], ["🔔","Bell","yellow"]
+  ],
+
+  school: [
+    ["✏️","Pencil","yellow"], ["📚","Books","red"], ["🎒","Backpack","blue"], ["🖍️","Crayon","red"],
+    ["📏","Ruler","green"], ["✂️","Scissors","purple"], ["📎","Paperclip","blue"], ["📓","Notebook","green"],
+    ["🎨","Paint Palette","purple"], ["🖊️","Pen","blue"], ["🧮","Abacus","red"], ["🔬","Microscope","purple"]
+  ]
+}
+
+/* every item of a theme: { key, emoji, label (dropdown), full (popup name), color (tile) } */
+function themeItems(theme){
+  if(SHAPE_THEMES[theme]){
+    return COLOR_KEYS.map(k => ({
+      key:k, emoji:SHAPE_THEMES[theme][k], label:COLOR_NAMES[k],
+      full:COLOR_NAMES[k] + " " + THEME_NAMES[theme], color:k
+    }))
+  }
+  if(PICTURE_THEMES[theme]){
+    return PICTURE_THEMES[theme].map(([emoji,name,color]) => ({
+      key:name.toLowerCase().replace(/\s+/g,"-"), emoji, label:name, full:name, color
+    }))
+  }
+  return []
+}
+
 let currentTheme = "heart"
 let currentColor = "blue"
+
+/* 💾 remember the chosen shape + colour (so even if the browser reloads the page,
+      the game comes back with the same scoring heart/colour) */
+try{
+  const saved = (localStorage.getItem("spacebug_theme") || "").split("|")
+  if(themeItems(saved[0]).some(i => i.key === saved[1])){
+    currentTheme = saved[0]
+    currentColor = saved[1]
+  }
+}catch(e){}
 
 /* the 5 emojis on the spinning box right now */
 let SHAPES = []
 
 function shapeName(emoji){
-  const set = THEME_EMOJI[currentTheme]
-  const key = Object.keys(set).find(k => set[k] === emoji)
-  return COLOR_NAMES[key] + " " + THEME_NAMES[currentTheme]
+  const item = themeItems(currentTheme).find(i => i.emoji === emoji)
+  return item ? item.full : emoji
 }
 
 const WIN_COUNT = 4     // first team to collect 4 wins
-const TARGET_CHANCE = 0.25   // 🎯 chance a catch lands on the scoring colour (was 20%)
+const TARGET_CHANCE = 0.33   // 🎯 chance a catch lands on the scoring colour (about 1 in 3)
+const PITY_MISSES = 4       // 🍀 after this many misses in a row, that team's next catch is a guaranteed heart
+let missStreak = { dog:0, tiger:0 }   // misses in a row, per team
+
+/* 🟩 "GET IT" button — moderator arms it so the NEXT catch this round is a guaranteed heart.
+      It turns dark green while armed and goes back to normal green when the next round starts. */
+let forceHeart = false
+function setForceHeart(on){
+  forceHeart = on
+  getItBtn.classList.toggle("active", on)
+  getItBtn.setAttribute("aria-pressed", on ? "true" : "false")
+  syncGetMissButtons()
+}
+
+/* the button that is NOT armed turns muted light grey (and can't be pressed) while the other is on */
+function syncGetMissButtons(){
+  getItBtn.classList.toggle("muted", forceMiss)
+  getItBtn.disabled = forceMiss
+  missBtn.classList.toggle("muted", forceHeart)
+  missBtn.disabled = forceHeart
+}
+
+/* 🟩 "MISS" button — the opposite: the NEXT catch this round is guaranteed NOT to be the scoring shape.
+      Works like GET IT (dark green while armed, resets next round) and the two can't both be on. */
+let forceMiss = false
+function setForceMiss(on){
+  forceMiss = on
+  missBtn.classList.toggle("active", on)
+  missBtn.setAttribute("aria-pressed", on ? "true" : "false")
+  syncGetMissButtons()
+}
 
 let targetShape = "💙"  // the emoji that scores (set by the 2 dropdowns)
 
@@ -634,10 +734,29 @@ let targetShape = "💙"  // the emoji that scores (set by the 2 dropdowns)
 let EMOJI_COLOR = {}
 
 function applyTheme(){
-  SHAPES = COLOR_KEYS.map(k => THEME_EMOJI[currentTheme][k])
+  const items  = themeItems(currentTheme)
+  const target = items.find(i => i.key === currentColor) || items[0]
+  currentColor = target.key
+
+  /* a big theme: the box spins the scoring item + 4 random others (re-picked every new game) */
+  let chosen = items
+  if(items.length > 5){
+    const others = items.filter(i => i !== target)
+    for(let i = others.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random()*(i + 1))
+      ;[others[i], others[j]] = [others[j], others[i]]
+    }
+    chosen = [target, ...others.slice(0, 4)]
+    for(let i = chosen.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random()*(i + 1))
+      ;[chosen[i], chosen[j]] = [chosen[j], chosen[i]]
+    }
+  }
+
+  SHAPES = chosen.map(i => i.emoji)
   EMOJI_COLOR = {}
-  COLOR_KEYS.forEach(k => EMOJI_COLOR[THEME_EMOJI[currentTheme][k]] = k)
-  targetShape = THEME_EMOJI[currentTheme][currentColor]
+  chosen.forEach(i => EMOJI_COLOR[i.emoji] = i.color)
+  targetShape = target.emoji
 }
 applyTheme()
 
@@ -654,6 +773,9 @@ let gameOver = false
 let dogScore = 0
 let tigerScore = 0
 
+let gameToken = 0        // changes on every new game, so old timers can't touch the new one
+let popupTimer = null    // (not used any more: the winner popup now stays until closed)
+
 
 
 /* ===================== */
@@ -666,6 +788,8 @@ const dogPoints = document.getElementById("dogPoints")
 const tigerPoints = document.getElementById("tigerPoints")
 const themeSelector = document.getElementById("themeSelector")
 const colorSelector = document.getElementById("colorSelector")
+const getItBtn = document.getElementById("getItBtn")
+const missBtn = document.getElementById("missBtn")
 
 const gameArea = document.getElementById("game-area")
 const forestGrid = document.getElementById("forestGrid")
@@ -769,6 +893,7 @@ function addPoint(team){
   else tigerScore++
 
   renderScores()
+  if(!slot) return
 
   /* 💥 the slot pops in with a glow */
   slot.classList.remove("pop")
@@ -1125,13 +1250,23 @@ function pickCreature(el){
   isBusy = true
   gameArea.classList.add("busy")
 
-  /* 🎲 the scoring colour has a 25% chance (1 in 4);
-        the other 4 colours share the other 75% equally */
-  if(Math.random() < TARGET_CHANCE){
-    el.dataset.secret = targetShape
-  }else{
-    const others = SHAPES.filter(x => x !== targetShape)
+  /* 🎲 the scoring colour has a TARGET_CHANCE (about 1 in 3);
+        the other 4 colours share the rest equally.
+        🍀 PITY: after PITY_MISSES misses in a row, this team's catch is a guaranteed heart */
+  const teamKey = currentTeam === "dog" ? "dog" : "tiger"
+  const pityHit = missStreak[teamKey] >= PITY_MISSES
+
+  const others = SHAPES.filter(x => x !== targetShape)
+
+  if(forceMiss){
+    /* 🚫 moderator forced a miss (the pity counter is left as it was) */
     el.dataset.secret = others[Math.floor(Math.random()*others.length)]
+  }else if(forceHeart || pityHit || Math.random() < TARGET_CHANCE){
+    el.dataset.secret = targetShape
+    missStreak[teamKey] = 0
+  }else{
+    el.dataset.secret = others[Math.floor(Math.random()*others.length)]
+    missStreak[teamKey]++
   }
 
   /* 🛑 this one stops swimming — the others keep swimming */
@@ -1268,8 +1403,8 @@ function randomShape(){
   return SHAPES[Math.floor(Math.random()*SHAPES.length)]
 }
 
-/* builds the strip and returns the index of the "near miss" shape
-   (the one it pretends to stop on before sliding to the real one) */
+/* builds the strip and returns the index of the final (real) shape.
+   No more "almost got it" teasing: the reel just spins and slows smoothly onto the real result. */
 function buildReel(finalShape){
 
   const list = []
@@ -1282,29 +1417,21 @@ function buildReel(finalShape){
     prev = sh
   }
 
-  /* 😮 near miss — often teases the scoring shape! */
-  let near
-  if(finalShape !== targetShape && Math.random() < 0.5){
-    near = targetShape
-  }else{
-    do{ near = randomShape() }while(near === finalShape)
+  /* the shape just before the result must be different, so the stop never looks like a repeat */
+  if(list[list.length-1] === finalShape){
+    list[list.length-1] = SHAPES.find(x => x !== finalShape && x !== list[list.length-2]) || list[list.length-1]
   }
 
-  if(list[list.length-1] === near){
-    list[list.length-1] = SHAPES.find(x => x !== near && x !== finalShape && x !== list[list.length-2]) || near
-  }
-
-  list.push(near)
   list.push(finalShape)
 
-  /* one extra below, so the bounce never shows empty space */
+  /* one extra below, so there is never empty space under the last shape */
   let after
   do{ after = randomShape() }while(after === finalShape)
   list.push(after)
 
   reelStrip.innerHTML = list.map(shapeHTML).join("")
 
-  return REEL_SPINS   // index of the near-miss shape
+  return REEL_SPINS   // index of the final shape
 }
 
 function startRoll(original, stage, big){
@@ -1312,27 +1439,19 @@ function startRoll(original, stage, big){
   const result = original.dataset.secret
 
   reelStrip.getAnimations().forEach(a=>a.cancel())
-  rollBox.className = "roll-box rolling fast " + currentTeam
+  rollBox.className = "roll-box rolling " + currentTeam
 
-  const nearIdx = buildReel(result)
+  const finalIdx = buildReel(result)
   const h = reelStrip.firstElementChild.offsetHeight
-  const y = i => `translateY(${-i*h}px)`
 
-  /* 🎵 fast fast fast → slows down → stops on one...
-         → hesitates → SLIDES to the real one */
+  /* 🎵 one smooth move: starts fast, then slows down gently and settles on the real shape
+        (single curve = no sudden speed changes, no hesitation, no overshoot) */
   const anim = reelStrip.animate([
-    { transform:y(0),                    easing:"linear",                       offset:0     },
-    { transform:y(nearIdx - 10),         easing:"cubic-bezier(.2,.6,.35,1)",    offset:0.299 },
-    { transform:y(nearIdx),              easing:"ease-in-out",                  offset:0.636 },
-    { transform:y(nearIdx + 0.22),       easing:"ease-in-out",                  offset:0.738 },
-    { transform:y(nearIdx + 0.04),       easing:"cubic-bezier(.34,1.5,.64,1)",  offset:0.804 },
-    { transform:y(nearIdx + 1),                                                 offset:1     }
-  ], { duration:4600, fill:"forwards" })
+    { transform:`translateY(0px)` },
+    { transform:`translateY(${-finalIdx*h}px)` }
+  ], { duration:4000, easing:"cubic-bezier(.22,.61,.36,1)", fill:"forwards" })
 
-  setTimeout(()=> rollBox.classList.remove("fast"), 1500)
-  setTimeout(()=> rollBox.classList.add("tease"), 2900)
-
-  anim.finished.then(()=> landRoll(original, stage, big, result))
+  anim.finished.then(()=> landRoll(original, stage, big, result)).catch(()=>{})   // cancelled roll = nothing to do
 }
 
 
@@ -1341,6 +1460,20 @@ function startRoll(original, stage, big){
 /* ===================================================== */
 
 const dotColors = ["#ff2e2e","#ff8c00","#ffd400","#22cc44","#1e90ff","#9b30ff","#ff2fa8"]
+
+/* 🛡️ EFFECT BUDGET — never let too many animated sparks / confetti pieces
+      exist at the same time (this is what made tablets run out of memory,
+      crash and reload the page right after a winning celebration) */
+let fxLive = 0
+const FX_MAX = 160
+
+function addFx(el, ms){
+  if(fxLive >= FX_MAX) return false
+  fxLive++
+  document.body.appendChild(el)
+  setTimeout(()=>{ el.remove(); fxLive = Math.max(0, fxLive - 1) }, ms)
+  return true
+}
 
 /* colourful dots (or emojis) bursting out of an element */
 function burstFrom(el, count, emojis){
@@ -1376,8 +1509,7 @@ function burstFrom(el, count, emojis){
     const dur = 0.7 + Math.random()*0.7
     d.style.animationDuration = dur + "s"
 
-    document.body.appendChild(d)
-    setTimeout(()=>d.remove(), dur*1000 + 50)
+    addFx(d, dur*1000 + 50)
   }
 }
 
@@ -1402,10 +1534,9 @@ function fireworksFrom(el, bursts){
       flash.className = "fw-flash"
       flash.style.left = ox + "px"
       flash.style.top  = oy + "px"
-      document.body.appendChild(flash)
-      setTimeout(()=>flash.remove(), 500)
+      addFx(flash, 500)
 
-      const count = 70
+      const count = 30
 
       for(let i = 0; i < count; i++){
         const d = document.createElement("div")
@@ -1423,9 +1554,8 @@ function fireworksFrom(el, bursts){
         d.style.setProperty("--y", Math.sin(angle)*dist + "px")
 
         const dur = 1.0 + Math.random()*0.6
-        d.style.animationDuration = `${dur}s, ${0.2 + Math.random()*0.2}s`
-        document.body.appendChild(d)
-        setTimeout(()=>d.remove(), dur*1000 + 50)
+        d.style.animationDuration = `${dur}s`
+        addFx(d, dur*1000 + 50)
       }
 
     }, b * 380)
@@ -1438,7 +1568,7 @@ function bigBubbleBurst(el){
   const r = el.getBoundingClientRect()
   const cx = r.left + r.width/2
   const cy = r.top + r.height/2
-  const count = 22
+  const count = 16
 
   for(let i = 0; i < count; i++){
     const b = document.createElement("div")
@@ -1458,8 +1588,7 @@ function bigBubbleBurst(el){
     const dur = 0.9 + Math.random()*0.5
     b.style.animationDuration = dur + "s"
     b.style.animationDelay = (Math.random()*0.15) + "s"
-    document.body.appendChild(b)
-    setTimeout(()=>b.remove(), (dur + 0.2)*1000)
+    addFx(b, (dur + 0.2)*1000)
   }
 
   /* 💥 white pop flash */
@@ -1467,8 +1596,7 @@ function bigBubbleBurst(el){
   flash.className = "fw-flash"
   flash.style.left = cx + "px"
   flash.style.top  = cy + "px"
-  document.body.appendChild(flash)
-  setTimeout(()=>flash.remove(), 500)
+  addFx(flash, 500)
 }
 
 /* ✨ spinning golden rays behind the digit box */
@@ -1492,8 +1620,9 @@ function landRoll(original, stage, big, result){
 
   const isWin = result === targetShape
   const team = currentTeam          // 🔒 the team that scores = the team that picked
+  const token = gameToken           // 🔒 if a new game starts meanwhile, stop quietly
 
-  rollBox.classList.remove("rolling","fast","tease")
+  rollBox.classList.remove("rolling")
   rollBox.classList.add("landed")
 
   /* 🎉 the final shape pops out BIG over the caught creature */
@@ -1518,7 +1647,10 @@ function landRoll(original, stage, big, result){
     setTimeout(stopConfetti, 3000)
 
     /* ✈️ a copy of the shape flies into the team's score slot */
-    setTimeout(()=> flyToSlot(pop.querySelector(".shape-big"), team, ()=> addPoint(team)), 2300)
+    setTimeout(()=>{
+      if(token !== gameToken) return
+      flyToSlot(pop.querySelector(".shape-big"), team, ()=>{ if(token === gameToken) addPoint(team) })
+    }, 2300)
 
   }else{
 
@@ -1537,6 +1669,7 @@ function landRoll(original, stage, big, result){
 
   /* ➡️ next turn (or the win!) */
   setTimeout(()=>{
+    if(token !== gameToken) return
     if(dogScore >= WIN_COUNT || tigerScore >= WIN_COUNT){
       resetRollBox()
       isBusy = false
@@ -1552,6 +1685,7 @@ function landRoll(original, stage, big, result){
 function flyToSlot(fromEl, team, done){
 
   const slot = nextSlot(team)
+  if(!slot){ done(); return }
   const a = fromEl.getBoundingClientRect()
   const b = slot.getBoundingClientRect()
 
@@ -1603,6 +1737,8 @@ function endTurn(){
 
 function returnToPhonics(){
 
+  setForceHeart(false)     // 🟩 "GET IT" only lasts for one round
+  setForceMiss(false)      // 🟩 "MISS" only lasts for one round
   switchTurn()
   lockField()
 
@@ -1624,7 +1760,10 @@ function returnToPhonics(){
 
 endGameBtn.onclick = ()=>{
 
-  if(isBusy || gameOver) return
+  /* game already finished → this button starts a fresh game */
+  if(gameOver){ newGame(); return }
+
+  if(isBusy) return
 
   if(!confirm("End the game now and see who wins?")) return
 
@@ -1640,6 +1779,8 @@ function finishGame(){
 
   gameOver = true
   gameUnlocked = false
+  endGameBtn.innerHTML = "NEW<br>GAME"
+  endGameBtn.title = "Start a new game"
   /* keep the field bright so the winner popup isn't faded */
   gameArea.classList.remove("locked")
   gameArea.classList.add("busy")
@@ -1705,12 +1846,38 @@ function showWinnerPopup(result){
 
   startConfetti()
 
-  setTimeout(()=>{
-    popup.remove()
-    stopConfetti()
-    newGame()
-  }, 6000)
+  /* 🏆 the popup STAYS (confetti + animations keep going) until the moderator
+        clicks outside it / presses Close / starts a new game — no automatic restart */
+  const btns = document.createElement("div")
+  btns.className = "result-btns"
+
+  const againBtn = document.createElement("button")
+  againBtn.className = "result-btn again"
+  againBtn.textContent = "🔄 New Game"
+  againBtn.onclick = ()=> newGame()
+
+  const closeBtn = document.createElement("button")
+  closeBtn.className = "result-btn close"
+  closeBtn.textContent = "✖ Close"
+  closeBtn.onclick = ()=> closeWinnerPopup()
+
+  btns.appendChild(againBtn)
+  btns.appendChild(closeBtn)
+  box.appendChild(btns)
+
+  /* click anywhere outside the white box = close the popup */
+  popup.addEventListener("click", e=>{ if(e.target === popup) closeWinnerPopup() })
 }
+
+/* ✖ close the winner popup (the game stays finished — press NEW GAME or change a setting to play again) */
+function closeWinnerPopup(){
+  document.querySelectorAll(".result-popup").forEach(p => p.remove())
+  stopConfetti()
+}
+
+document.addEventListener("keydown", e=>{
+  if(e.key === "Escape") closeWinnerPopup()
+})
 
 
 /* ===================================================== */
@@ -1732,7 +1899,7 @@ function startConfetti(){
   /* 🌧 RAIN */
   confettiInterval = setInterval(()=>{
 
-    for(let i=0;i<30;i++){
+    for(let i=0;i<9;i++){
 
       const c = document.createElement("div")
       c.className = "confetti"
@@ -1752,12 +1919,10 @@ function startConfetti(){
       const drift = (Math.random() - 0.5) * 200
       c.style.setProperty("--drift", drift + "px")
 
-      document.body.appendChild(c)
-
-      setTimeout(()=>c.remove(), duration*1000)
+      addFx(c, duration*1000)
     }
 
-  }, 90)
+  }, 110)
 
   /* 💥 BURST LOOP */
   burstLoop = setInterval(burstConfetti, 600)
@@ -1778,7 +1943,7 @@ function burstConfetti(){
   const centerX = window.innerWidth / 2
   const centerY = window.innerHeight / 2
 
-  for(let i=0;i<80;i++){
+  for(let i=0;i<36;i++){
 
     const c = document.createElement("div")
     c.className = "confetti burst"
@@ -1801,9 +1966,7 @@ function burstConfetti(){
     const duration = Math.random()*0.6 + 0.8
     c.style.animationDuration = duration + "s"
 
-    document.body.appendChild(c)
-
-    setTimeout(()=>c.remove(), duration*1000)
+    addFx(c, duration*1000)
   }
 }
 
@@ -1820,10 +1983,18 @@ function onThemeChange(){
     return
   }
 
-  currentTheme = themeSelector.value
-  currentColor = colorSelector.value
+  if(themeSelector.value !== currentTheme){
+    /* new theme: keep the same colour if it exists there (hearts/circles/squares),
+       otherwise start with the first item of the new theme */
+    currentTheme = themeSelector.value
+    const items = themeItems(currentTheme)
+    currentColor = items.some(i => i.key === colorSelector.value) ? colorSelector.value : items[0].key
+  }else{
+    currentColor = colorSelector.value
+  }
   applyTheme()
   fillColorOptions()
+  try{ localStorage.setItem("spacebug_theme", currentTheme + "|" + currentColor) }catch(e){}
 
   themeSelector.blur()
   colorSelector.blur()
@@ -1832,13 +2003,30 @@ function onThemeChange(){
 
 /* colour dropdown shows the colours in the chosen shape */
 function fillColorOptions(){
-  colorSelector.innerHTML = COLOR_KEYS.map(k =>
-    `<option value="${k}"${k === currentColor ? " selected" : ""}>${THEME_EMOJI[currentTheme][k]} ${COLOR_NAMES[k]}</option>`
+  colorSelector.innerHTML = themeItems(currentTheme).map(i =>
+    `<option value="${i.key}"${i.key === currentColor ? " selected" : ""}>${i.emoji} ${i.label}</option>`
   ).join("")
+}
+
+/* 🟩 GET IT — press to arm / press again to cancel (ignored while a catch is already happening) */
+getItBtn.onclick = ()=>{
+  if(isBusy || gameOver) return
+  setForceHeart(!forceHeart)
+  if(forceHeart) setForceMiss(false)      // GET IT and MISS can't both be on
+  getItBtn.blur()
+}
+
+/* 🟩 MISS — press to arm / press again to cancel (same rules as GET IT) */
+missBtn.onclick = ()=>{
+  if(isBusy || gameOver) return
+  setForceMiss(!forceMiss)
+  if(forceMiss) setForceHeart(false)
+  missBtn.blur()
 }
 
 themeSelector.onchange = onThemeChange
 colorSelector.onchange = onThemeChange
+themeSelector.value = currentTheme
 fillColorOptions()
 
 
@@ -1848,9 +2036,21 @@ fillColorOptions()
 
 function newGame(){
 
+  gameToken++
+  missStreak = { dog:0, tiger:0 }
+  setForceHeart(false)
+  setForceMiss(false)
+  applyTheme()             // re-pick the 4 other items on the spinning box
+  clearTimeout(popupTimer)
+  popupTimer = null
+  document.querySelectorAll(".result-popup").forEach(p => p.remove())
+  stopConfetti()
+
   gameOver = false
   isBusy = false
   gameArea.classList.remove("busy")
+  endGameBtn.innerHTML = "END<br>GAME"
+  endGameBtn.title = "End the game now"
 
   dogScore = 0
   tigerScore = 0

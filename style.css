@@ -600,7 +600,7 @@ display:flex;
 align-items:center;
 justify-content:center;
 z-index:999;
-pointer-events:none;
+pointer-events:auto;     /* so clicking outside the box can close it */
 }
 
 .result-box{
@@ -921,6 +921,35 @@ transition:transform 0.15s;
 .hdr-select:hover{ transform:scale(1.08); }
 .hdr-select option{ background:white; color:#333; }
 
+/* 🟩 GET IT — small square button: green normally, dark green while armed */
+.button-row .get-it-btn{
+width:58px;
+height:58px;
+padding:0;
+border-radius:12px;
+font-size:0.95em;
+line-height:1.1;
+vertical-align:middle;
+}
+.button-row .get-it-btn.active{
+background:#14692a;
+box-shadow:0 2px #0b3f19;
+transform:translateY(3px);
+}
+.button-row .get-it-btn.active:hover{ transform:translateY(3px) scale(1.04); }
+
+/* the other button turns muted light grey while one of the two is armed */
+.button-row .get-it-btn.muted,
+.button-row .get-it-btn:disabled{
+background:#e3e6e8;
+color:#a6adb3;
+box-shadow:0 5px #c9cdd1;
+cursor:not-allowed;
+transform:none;
+}
+.button-row .get-it-btn.muted:hover,
+.button-row .get-it-btn:disabled:hover{ transform:none; }
+
 
 /* ===================================================== */
 /* 🛑 END GAME BUTTON — GREEN, OUTSIDE TIGER BOX */
@@ -1031,6 +1060,8 @@ color:#a2abbd;
 text-shadow:none;
 }
 
+#reelStrip{ will-change:transform; }
+
 /* 💎 shine sweep */
 .roll-box::after{
 content:"";
@@ -1044,7 +1075,7 @@ pointer-events:none;
 /* 🦘 ROLLING — rhythmic bounce + shine + pulsing glow */
 .roll-box.rolling{
 animation:
-rollBounce 0.42s ease-in-out infinite,
+rollBounce 0.6s ease-in-out infinite,
 rollGlow 0.42s ease-in-out infinite alternate;
 }
 
@@ -1052,24 +1083,12 @@ rollGlow 0.42s ease-in-out infinite alternate;
 animation:boxShine 0.55s linear infinite;
 }
 
-.roll-box.fast .reel-strip{
-filter:blur(2.5px);
-}
 
-/* 😮 near-miss tension — quicker bounce */
-.roll-box.tease{
-animation:
-rollBounce 0.3s ease-in-out infinite,
-rollGlow 0.3s ease-in-out infinite alternate;
-}
-
-/* 🦘 kiddy bounce with a beat (boing… boing…) */
+/* 🦘 gentle up-and-down bounce while the box is rolling */
 @keyframes rollBounce{
-0%{   transform:translateY(0) scale(1.06,0.94); }
-30%{  transform:translateY(-14px) scale(0.97,1.04); }
-55%{  transform:translateY(-16px) scale(1,1); }
-85%{  transform:translateY(0) scale(1.04,0.96); }
-100%{ transform:translateY(0) scale(1.06,0.94); }
+0%{   transform:translateY(0); }
+50%{  transform:translateY(-9px); }
+100%{ transform:translateY(0); }
 }
 
 @keyframes rollShake{
@@ -1089,8 +1108,8 @@ rollGlow 0.3s ease-in-out infinite alternate;
 }
 
 @keyframes rollGlow{
-0%{ box-shadow:0 0 18px rgba(var(--glow),0.7), 0 8px 18px rgba(0,0,0,0.25); }
-100%{ box-shadow:0 0 50px rgba(var(--glow),1), 0 0 90px rgba(255,230,120,0.85), 0 8px 18px rgba(0,0,0,0.25); }
+0%{   box-shadow:0 0 14px rgba(var(--glow),0.7), 0 8px 18px rgba(0,0,0,0.25); }
+100%{ box-shadow:0 0 30px rgba(var(--glow),1), 0 0 46px rgba(255,230,120,0.7), 0 8px 18px rgba(0,0,0,0.25); }
 }
 
 @keyframes boxShine{
@@ -1195,7 +1214,7 @@ background:
 radial-gradient(circle at 30% 30%, rgba(255,255,255,0.95) 0 18%, transparent 24%),
 radial-gradient(circle, rgba(var(--b),0.15) 45%, rgba(var(--b),0.9) 68%, rgba(255,255,255,0.9) 74%, transparent 76%);
 box-shadow:0 0 10px rgba(var(--b),0.9), 0 0 20px rgba(var(--b),0.5);
-animation:fwSpark 1.3s cubic-bezier(.1,.8,.3,1) forwards, bubbleTwinkle 0.25s ease-in-out infinite alternate;
+animation:fwSpark 1.3s cubic-bezier(.1,.8,.3,1) forwards;
 }
 
 @keyframes fwSpark{
@@ -1711,7 +1730,7 @@ animation:boxTwinkle 0.9s ease-in-out infinite alternate;
 /* keep the blue glow while rolling / landing */
 .roll-box.rolling{
 animation:
-rollBounce 0.42s ease-in-out infinite,
+rollBounce 0.6s ease-in-out infinite,
 rollGlow 0.42s ease-in-out infinite alternate;
 }
 
@@ -1761,7 +1780,8 @@ background:
 radial-gradient(circle, #ffffff 0 14%, rgba(var(--b),1) 36%, rgba(var(--b),0) 70%);
 clip-path:polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
 box-shadow:none;
-filter:drop-shadow(0 0 6px rgba(var(--b),1)) drop-shadow(0 0 14px rgba(var(--b),0.8));
+/* (no drop-shadow filter here any more: hundreds of filtered sparks at once
+    used too much memory on tablets and could crash the page) */
 }
 
 .rainbow-spark{
@@ -1844,7 +1864,7 @@ animation:boxTwinkle 0.8s ease-in-out infinite alternate;
 .roll-box.rolling{
 animation:
 galaxyRing 0.8s linear infinite,
-rollBounce 0.42s ease-in-out infinite,
+rollBounce 0.6s ease-in-out infinite,
 rollGlow 0.42s ease-in-out infinite alternate;
 }
 
@@ -1878,3 +1898,26 @@ color:transparent;
 -webkit-text-stroke:0;
 filter:drop-shadow(0 0 8px rgba(255,255,255,0.7));
 }
+
+
+/* 🏆 winner popup buttons (popup stays until closed or a new game starts) */
+.result-box{ pointer-events:auto; }
+.result-btns{
+display:flex;
+justify-content:center;
+gap:14px;
+margin-top:18px;
+}
+.result-btn{
+font-family:inherit;
+font-size:22px;
+font-weight:bold;
+border:none;
+border-radius:16px;
+padding:10px 22px;
+cursor:pointer;
+color:white;
+}
+.result-btn.again{ background:#3ecf5b; box-shadow:0 5px #2fa04a; }
+.result-btn.close{ background:#8a94a6; box-shadow:0 5px #636b7a; }
+.result-btn:active{ transform:translateY(3px); box-shadow:0 2px rgba(0,0,0,0.3); }

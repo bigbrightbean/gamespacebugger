@@ -40,10 +40,24 @@
       <option value="heart" selected>💙 Hearts</option>
       <option value="circle">🔵 Circles</option>
       <option value="square">🟦 Squares</option>
+      <option value="animal">🦊 Animals</option>
+      <option value="fruit">🍎 Fruits</option>
+      <option value="sweet">🍭 Sweets</option>
+      <option value="toy">🧸 Toys</option>
+      <option value="treasure">💎 Treasure</option>
+      <option value="school">🎒 School</option>
     </select>
 
     <!-- 🎯 SCORING COLOUR (options filled by game.js) -->
-    <select id="colorSelector" class="hdr-select" title="Colour that scores"></select>
+    <select id="colorSelector" class="hdr-select" title="Which shape or item scores"></select>
+
+    <!-- 🟩 GET IT — arm to guarantee a scoring shape this round (resets next round) -->
+    <button id="getItBtn" class="get-it-btn" type="button" aria-pressed="false"
+            title="Press so this round's player gets the scoring shape">GET<br>IT</button>
+
+    <!-- 🟩 MISS — arm so this round's player does NOT get the scoring shape (resets next round) -->
+    <button id="missBtn" class="get-it-btn" type="button" aria-pressed="false"
+            title="Press so this round's player does NOT get the scoring shape">MISS</button>
 
   </div>
 
