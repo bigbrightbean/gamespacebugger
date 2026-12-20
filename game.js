@@ -2278,7 +2278,47 @@ const GAME_THEMES = [
     fx:{ confetti:["#43a047","#ffeb3b","#ff7043","#e91e63","#00bcd4","#ffffff"],
          sparks:["67,160,71","255,235,59","255,112,67","233,30,99","0,188,212","255,255,255","139,195,74"],
          burst:["🌴","🍃","✨"], rain:["🍃","🌺"], shape:"leaf", ray:"139,195,74" },
-    amb:{ glyphs:["✦","•"], mode:"twinkle", count:8, color:"#ffffaa" } }
+    amb:{ glyphs:["✦","•"], mode:"twinkle", count:8, color:"#ffffaa" } },
+
+  /* ---------------- 5 more animal mixes ---------------- */
+  { id:"birds", icon:"🦩", name:"Bird Watch", noun:"bird",
+    bugs:[["🦜","parrot"],["🦩","flamingo"],["🦢","swan"],["🦉","owl"],["🦅","eagle"]],
+    tile:{ kind:"tri", a:"#4dd0e1", b:"#b2ebf2", r:"22px", light:true }, page:"#e0f7fa", move:"none", trail:["·","✦"],
+    fx:{ confetti:["#26c6da","#ff7043","#ffd54f","#ab47bc","#66bb6a","#ffffff"],
+         sparks:["38,198,218","255,112,67","255,213,79","171,71,188","102,187,106","255,255,255","128,222,234"],
+         burst:["✨","🌈","🍃"], rain:["🍃","✨"], shape:"petal", ray:"128,222,234" },
+    amb:{ glyphs:["✧","·"], mode:"twinkle", count:7, color:"#ffffff" } },
+
+  { id:"crawlies", icon:"🐜", name:"Creepy Crawlies", noun:"crawly",
+    bugs:[["🐜","ant"],["🦗","cricket"],["🐛","caterpillar"],["🐌","snail"],["🕷️","spider"]],
+    tile:{ kind:"bricks", a:"#8d6e63", b:"#5d4037", r:"6px" }, page:"#efe6df", move:"none", trail:["·","⁎"],
+    fx:{ confetti:["#7cb342","#8d6e63","#ffb300","#ffffff","#ef5350","#26a69a"],
+         sparks:["124,179,66","141,110,99","255,179,0","255,255,255","239,83,80","38,166,154","174,213,129"],
+         burst:["🍃","✨","🌱"], rain:["🍃","🌱"], shape:"diamond", ray:"174,213,129" },
+    amb:{ glyphs:["·","•"], mode:"drift", count:6, color:"#d7ccc8" } },
+
+  { id:"underwater", icon:"🦈", name:"Under the Sea", noun:"sea animal",
+    bugs:[["🦈","shark"],["🐋","whale"],["🦀","crab"],["🦞","lobster"],["🐟","fish"]],
+    tile:{ kind:"zigzag", a:"#0d6e8a", b:"#12a4c4", r:"20px" }, page:"#dff3f7", move:"none", trail:["○","·"],
+    fx:{ confetti:["#26c6da","#ffffff","#ff7043","#ffd54f","#7e57c2","#66bb6a"],
+         sparks:["38,198,218","255,255,255","255,112,67","255,213,79","126,87,194","102,187,106","128,222,234"],
+         burst:["🌊","🐚","✨"], rain:["💧","🐚"], shape:"circle", ray:"128,222,234" },
+    amb:{ glyphs:["○","◦"], mode:"rise", count:9, color:"#e6fbff" } },
+
+  { id:"furrypals", icon:"🐩", name:"Furry Pals", noun:"furry pal",
+    bugs:[["🐈","cat"],["🐩","poodle"],["🦮","guide dog"],["🐇","rabbit"],["🦡","badger"]],
+    tile:{ kind:"hstripes", a:"#ffe0b2", b:"#ffcc80", r:"24px", light:true }, page:"#fff3e0", move:"none", trail:["♡","·"],
+    fx:{ confetti:["#ff8a65","#ffd54f","#ba68c8","#4dd0e1","#f06292","#ffffff"],
+         sparks:["255,138,101","255,213,79","186,104,200","77,208,225","240,98,146","255,255,255","255,183,77"],
+         burst:["🐾","✨","🦴"], rain:["🐾","✨"], shape:"petal", ray:"255,183,77" },
+    amb:{ glyphs:["♡"], mode:"twinkle", count:6, color:"#ffcdd2" } },
+
+  { id:"bigones", icon:"🐘", name:"Big Animals", noun:"big animal",
+    bugs:[["🐘","elephant"],["🦏","rhino"],["🦛","hippo"],["🐃","buffalo"],["🐻","bear"]],
+    tile:{ kind:"zigzag", a:"#b0bec5", b:"#78909c", r:"12px", light:true }, page:"#eceff1", move:"none", trail:["🐾","·"],
+    fx:{ confetti:["#78909c","#ffb74d","#8d6e63","#ffffff","#66bb6a","#42a5f5"],
+         sparks:["120,144,156","255,183,77","141,110,99","255,255,255","102,187,106","66,165,245","176,190,197"],
+         burst:["🌿","✨","🥜"], rain:["🍃","✨"], shape:"triangle", ray:"176,190,197" } }
 ]
 
 /* 🧱 tile background designs */
@@ -2294,6 +2334,10 @@ function tileStyle(t){
     case "diamonds": bg = `linear-gradient(135deg, ${b} 25%, transparent 25%) -12px 0/24px 24px, linear-gradient(225deg, ${b} 25%, transparent 25%) -12px 0/24px 24px, linear-gradient(315deg, ${b} 25%, transparent 25%) 0 0/24px 24px, linear-gradient(45deg, ${b} 25%, transparent 25%) 0 0/24px 24px, ${a}`; break
     case "plaid":    bg = `repeating-linear-gradient(0deg, rgba(255,255,255,0.16) 0 8px, transparent 8px 24px), repeating-linear-gradient(90deg, rgba(0,0,0,0.14) 0 8px, transparent 8px 24px), ${a}`; break
     case "stars":    bg = `radial-gradient(circle, ${b} 0 1.5px, transparent 2px) 0 0/28px 28px, radial-gradient(circle, rgba(255,255,255,0.7) 0 1px, transparent 1.6px) 14px 14px/28px 28px, linear-gradient(150deg, ${a}, ${c})`; break
+    case "zigzag":   bg = `linear-gradient(135deg, ${b} 25%, transparent 25%) -20px 0/40px 40px, linear-gradient(225deg, ${b} 25%, transparent 25%) -20px 0/40px 40px, linear-gradient(315deg, ${b} 25%, transparent 25%) 0 0/40px 40px, linear-gradient(45deg, ${b} 25%, transparent 25%) 0 0/40px 40px, ${a}`; break
+    case "tri":      bg = `linear-gradient(60deg, ${b} 25%, transparent 25.5%) 0 0/38px 38px, linear-gradient(-60deg, ${b} 25%, transparent 25.5%) 0 0/38px 38px, ${a}`; break
+    case "hstripes": bg = `repeating-linear-gradient(0deg, ${a} 0 16px, ${b} 16px 32px)`; break
+    case "bricks":   bg = `repeating-linear-gradient(0deg, ${b} 0 2px, transparent 2px 30px), repeating-linear-gradient(90deg, ${b} 0 2px, transparent 2px 60px), ${a}`; break
     default:         bg = "radial-gradient(circle at 30% 30%, rgba(255,255,255,0.08), transparent 60%), linear-gradient(145deg,#1a1a1a,#000000)"
   }
   return bg
@@ -2359,6 +2403,8 @@ function applyGameTheme(id){
 
   /* 🎨 look */
   const root = document.documentElement.style
+  if(t.tile.r) root.setProperty("--tile-radius", t.tile.r)
+  else         root.removeProperty("--tile-radius")
   root.setProperty("--tile-bg", tileStyle(t.tile))
   root.setProperty("--tile-edge", t.tile.kind === "dark" ? "rgba(255,255,255,0.25)" : (t.tile.light ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.55)"))
   root.setProperty("--tile-shadow", t.tile.light ? "rgba(0,0,0,0.3)" : "rgba(0,0,0,0.8)")

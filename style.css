@@ -420,7 +420,7 @@ margin:20px auto;
 .tile{
   position:relative;
   height:150px;
-  border-radius:12px;
+  border-radius:var(--tile-radius,12px);
   overflow:hidden;
 
   /* 🎨 the look comes from the game theme (see GAME_THEMES in game.js) */
